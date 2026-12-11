@@ -1,0 +1,81 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tasker-service"
+version = "1.0.0"
+authors = [
+    { name = "Toufik Saouchi" },
+]
+description = "Stores Tasker workflows, schedules them and runs their cards"
+readme = "Readme.md"
+requires-python = ">=3.14"
+keywords = ["workflows", "scheduler", "cron", "work-queue", "outbox", "asyncio"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+    "Private :: Do Not Upload",
+]
+license = "MIT"
+dependencies = [
+    "granian",
+    "uvloop",
+    "fastapi",
+    "pycraftcore[a2a,application_configuration,dag,logger,messaging,outbox,repository,runtime-remote,runtime-sandbox,scheduling,telemetry,templating,web_fastapi,work_queue]>=8.0.0",
+    "pydantic>=2",
+    "python-dotenv",
+    "httpx",
+    "opentelemetry-instrumentation-fastapi>=0.66b2",
+]
+
+[dependency-groups]
+dev = [
+    "httpx",
+    "asgi-lifespan",
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.6.0",
+    "ruff",
+    "ty",
+    "pre-commit",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv.sources]
+pycraftcore = { path = "../pycraftcore", editable = true }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "UP", "I"]
+ignore = [
+    "E501",
+    "BLE001",
+]
+
+[tool.ty.src]
+include = ["src"]
+exclude = [".venv", "tests"]
+
+[project.urls]
+Homepage = "https://github.com/s-toufik/tasker-service"
+Repository = "https://github.com/s-toufik/tasker-service"
+Issues = "https://github.com/s-toufik/tasker-service/issues"
