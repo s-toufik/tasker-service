@@ -1,0 +1,13 @@
+operation:
+  tasker_postgresql:
+    name: tasker_postgresql
+    type: database
+    connector: ${connector.postgresql}
+    database: ${oc.env:DB_POSTGRES_NAME,homelab}
+    collections:
+      workflows: tasker.workflows
+      schedules: tasker.schedules
+      runs: tasker.runs
+      run_steps: tasker.run_steps
+      favorite_cards: tasker.favorite_cards
+      outbox: tasker.outbox

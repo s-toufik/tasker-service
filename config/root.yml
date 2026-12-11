@@ -1,0 +1,22 @@
+application_configuration:
+  env: ${oc.env:APP_ENV,debug}
+  run: async
+  log: ${oc.env:LOG_LEVEL,INFO}
+
+  server:
+    asgi:
+      tasker-service: ${server.tasker-service}
+
+  connector:
+    database:
+      postgresql: ${connector.postgresql}
+    broker:
+      kafka: ${connector.kafka}
+    telemetry:
+      open_telemetry: ${connector.telemetry}
+    a2a:
+      agent_peer: ${connector.agent_peer}
+
+  operation:
+    tasker_postgresql: ${operation.tasker_postgresql}
+    notifications: ${operation.notifications}

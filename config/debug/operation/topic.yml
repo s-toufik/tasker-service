@@ -1,0 +1,6 @@
+operation:
+  notifications:
+    name: notifications
+    type: topic
+    connector: ${connector.kafka}
+    topic: ${oc.env:NOTIFICATIONS_TOPIC,notifications}

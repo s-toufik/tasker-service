@@ -1,0 +1,23 @@
+server:
+  tasker-service:
+    name: tasker-service
+    type: asgi
+    base_path: ${oc.env:WEB_BASE_PATH,""}
+    docs: ${oc.env:WEB_DOCS,false}
+    cors_origins: []
+    parameters:
+      gateway_secret: ${oc.env:GATEWAY_SECRET,""}
+      admin_group: ${oc.env:ADMIN_GROUP,"role:admin"}
+      worker: ${oc.env:HOSTNAME,tasker-service}
+      workers: ${oc.env:RUN_WORKERS,4}
+      run_timeout_seconds: ${oc.env:RUN_TIMEOUT_SECONDS,1800}
+      run_retention_days: ${oc.env:RUN_RETENTION_DAYS,30}
+      lease_seconds: ${oc.env:RUN_LEASE_SECONDS,30}
+      schedule_tick_seconds: ${oc.env:SCHEDULE_TICK_SECONDS,30}
+      relay_batch_size: ${oc.env:RELAY_BATCH_SIZE,100}
+      relay_interval: ${oc.env:RELAY_INTERVAL,1.0}
+      relay_max_attempts: ${oc.env:RELAY_MAX_ATTEMPTS,10}
+      outbox_retention_days: ${oc.env:OUTBOX_RETENTION_DAYS,7}
+      sandbox_url: ${oc.env:SANDBOX_URL,"http://127.0.0.1:8090"}
+      agents: ${oc.env:AGENTS,""}
+      channels: ${oc.env:NOTIFICATION_CHANNELS,"slack,email"}
