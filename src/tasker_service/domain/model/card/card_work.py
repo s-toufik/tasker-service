@@ -52,17 +52,6 @@ class CodeExecution(Work):
 
 
 @dataclass(frozen=True, slots=True)
-class AgentQuestion(Work):
-    agent: str
-    prompt: str
-    context_id: str
-    auto_approve: bool
-
-    def outcome(self, answer: str) -> Computed:
-        return Computed(answer)
-
-
-@dataclass(frozen=True, slots=True)
 class NotificationRequest(Work):
     id: str
     channel: str

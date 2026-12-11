@@ -12,7 +12,6 @@ class FieldType(StrEnum):
     LONG_TEMPLATE = "long_template"
     CODE = "code"
     NUMBER = "number"
-    BOOLEAN = "boolean"
     CHOICE = "choice"
     PAIRS = "pairs"
     PATH = "path"
