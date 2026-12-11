@@ -19,7 +19,6 @@ env:
   RUN_WORKERS: "4"
   RUN_TIMEOUT_SECONDS: "1800"
   NOTIFICATION_CHANNELS: slack,email
-  AGENTS: ""
 secretEnv:
   DB_POSTGRES_USERNAME: { secret: pg-role-tasker-service, key: username }
   DB_POSTGRES_PASSWORD: { secret: pg-role-tasker-service, key: password }

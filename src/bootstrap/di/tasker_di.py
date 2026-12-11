@@ -1,8 +1,6 @@
-import os
 from functools import cached_property
 
 import httpx
-from pycraftcore.application_configuration.model import A2aConnector
 from pycraftcore.repository.adapter import PostgresRepository
 from pycraftcore.runtime.adapter.remote import RemoteCodeFactory
 from pycraftcore.scheduling.adapter import CronsimCalendar
@@ -10,12 +8,10 @@ from pycraftcore.work_queue import WorkQueueSettings
 from pycraftcore.work_queue.adapter import PostgresWorkQueue
 
 from bootstrap.application.application_metadata import APPLICATION_NAME
-from bootstrap.configuration.peer_connectors import PEER_TEMPLATE, peer_connectors
 from bootstrap.configuration.server_parameters import ServerParameters
 from bootstrap.di.base_di import BaseDI
 from bootstrap.di.messaging_di import MessagingDI
 from bootstrap.di.storage_di import StorageDI
-from tasker_service.adapter.outbound.agent.a2a_agent_gateway import A2aAgentGateway
 from tasker_service.adapter.outbound.clock.asyncio_sleeper import AsyncioSleeper
 from tasker_service.adapter.outbound.clock.system_clock import SystemClock
 from tasker_service.adapter.outbound.code.remote_code_sandbox import RemoteCodeSandbox
@@ -43,8 +39,7 @@ from tasker_service.application.service.card_graph_runner import CardGraphRunner
 from tasker_service.application.service.run_canceller import RunCanceller
 from tasker_service.application.service.workflow_access import WorkflowAccess
 from tasker_service.application.service.workflow_keeper import WorkflowKeeper
-from tasker_service.domain.constant.card_limits import AGENTS, CHANNELS
-from tasker_service.domain.model.card.agent_card import AgentCard
+from tasker_service.domain.constant.card_limits import CHANNELS
 from tasker_service.domain.model.card.code_card import CodeCard
 from tasker_service.domain.model.card.condition_card import ConditionCard
 from tasker_service.domain.model.card.delay_card import DelayCard
@@ -68,7 +63,6 @@ CARD_KINDS = (
     TransformationCard,
     ConditionCard,
     DelayCard,
-    AgentCard,
     NotificationCard,
     ForEachCard,
     GroupCard,
@@ -114,14 +108,8 @@ class TaskerDI(BaseDI):
         return self._server_parameters.access
 
     @cached_property
-    def _agents(self) -> A2aAgentGateway:
-        template: A2aConnector = self._configuration.connector.a2a(PEER_TEMPLATE)
-        connectors = peer_connectors(template, self._server_parameters.agents, os.environ)
-        return A2aAgentGateway(connectors, self._logging)
-
-    @cached_property
     def _catalog(self) -> CardCatalog:
-        choices = {AGENTS: self._agents.names, CHANNELS: self._server_parameters.channels}
+        choices = {CHANNELS: self._server_parameters.channels}
         return CardCatalog(CARD_KINDS, choices)
 
     @cached_property
@@ -196,13 +184,11 @@ class TaskerDI(BaseDI):
 
     @cached_property
     def _runner(self) -> CardGraphRunner:
-        performer = CardActionPerformer(
-            self._http, self._code, self._agents, self._outbox, self._sleeper
-        )
+        performer = CardActionPerformer(self._http, self._code, self._outbox, self._sleeper)
         return CardGraphRunner(RunPlanner(), performer, self._runs, self._clock)
 
     async def close(self) -> None:
-        for name in ("_http", "_code", "_agents"):
+        for name in ("_http", "_code"):
             client = self.__dict__.get(name)
             if client is not None:
                 await client.close()

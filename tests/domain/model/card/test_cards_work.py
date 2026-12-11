@@ -5,7 +5,6 @@ import pytest
 from tasker_service.domain.constant.card_limits import NOTIFICATION_NAMESPACE
 from tasker_service.domain.exception.card_failure_exception import CardFailureException
 from tasker_service.domain.model.card.card_work import (
-    AgentQuestion,
     Computed,
     HttpAnswer,
     HttpRequest,
@@ -91,17 +90,6 @@ def test_a_transformation_builds_a_new_object() -> None:
 
 def test_a_delay_passes_its_input_on() -> None:
     assert work(card("d", "delay", seconds=5), "x") == Wait(5, "x")
-
-
-def test_an_agent_question_is_tied_to_its_run_and_card() -> None:
-    question = work(card("a", "agent", agent="homelab", prompt="Sum {{ input }}"), [1, 2], "a")
-
-    assert isinstance(question, AgentQuestion)
-    assert (question.agent, question.prompt) == ("homelab", "Sum [1, 2]")
-    assert (
-        question.context_id
-        == work(card("a", "agent", agent="homelab", prompt="x"), None, "a").context_id
-    )
 
 
 def test_a_notification_has_a_stable_id_and_its_correlation() -> None:

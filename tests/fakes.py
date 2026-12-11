@@ -4,7 +4,6 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from tasker_service.domain.model.card.card_work import (
-    AgentQuestion,
     CodeExecution,
     HttpAnswer,
     HttpRequest,
@@ -214,11 +213,6 @@ class FakeCode:
             if isinstance(execution.input, int)
             else execution.input
         )
-
-
-class FakeAgents:
-    async def ask(self, question: AgentQuestion) -> str:
-        return f"{question.agent} says hi"
 
 
 class RecordingOutbox:
