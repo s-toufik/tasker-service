@@ -57,6 +57,12 @@ def test_a_workflow_comes_back_from_its_row() -> None:
     assert mapper.workflow(stored) == WORKFLOW
 
 
+def test_a_workflow_row_spells_its_state_as_the_table_accepts_it() -> None:
+    stored = row(WORKFLOW_COLUMNS, WorkflowRowMapper(CATALOG).parameters(WORKFLOW), set())
+
+    assert stored["state"] == "ACTIVE"
+
+
 async def test_saving_without_a_schedule_removes_it_in_the_same_transaction() -> None:
     database = RecordingRepository()
     repository = PostgresWorkflowRepository(database, TABLES, WorkflowRowMapper(CATALOG))
