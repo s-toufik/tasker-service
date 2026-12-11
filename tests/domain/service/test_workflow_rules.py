@@ -22,7 +22,7 @@ def test_an_unfinished_workflow_lists_what_is_missing() -> None:
     unfinished = graph(
         [
             card("t", "trigger", start="schedule", cron="every day"),
-            card("h", "http", url="example.com", timeoutSeconds=600),
+            card("h", "http", url="example.com", timeoutSeconds=601),
             card("n", "notification", channel="pigeon"),
             card("o", "output"),
         ],
@@ -34,7 +34,7 @@ def test_an_unfinished_workflow_lists_what_is_missing() -> None:
     assert "Output (o): not connected to the Trigger" in problems
     assert "HTTP call (h) has no 'yes' port" in problems
     assert any("cron expression has 5 fields" in p for p in problems)
-    assert "HTTP call (h): Timeout (s) is at most 60" in problems
+    assert "HTTP call (h): Timeout (s) is at most 600" in problems
     assert "HTTP call (h): URL starts with http:// or https://" in problems
     assert "Notification (n): Channel: 'pigeon' is not one of slack" in problems
     assert "Notification (n): Subject is required" in problems

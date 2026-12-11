@@ -1,3 +1,4 @@
+import json
 import uuid
 
 import pytest
@@ -41,6 +42,41 @@ def test_an_http_call_fills_in_its_templates() -> None:
     assert request == HttpRequest(
         "POST", "https://api.test/7", (("X-Run", "manual"),), '{"id": 7}', 30
     )
+
+
+def test_a_json_body_escapes_what_its_placeholders_bring() -> None:
+    request = work(
+        card(
+            "h",
+            "http",
+            method="POST",
+            url="https://agent.test/a2a",
+            headers=[{"key": "Content-Type", "value": "application/json; charset=utf-8"}],
+            body='{"parts": [{"text": "Report on {{ input }}"}], "auto": true}',
+        ),
+        'the "api"\nand its logs',
+    )
+
+    assert json.loads(request.body) == {
+        "parts": [{"text": 'Report on the "api"\nand its logs'}],
+        "auto": True,
+    }
+
+
+def test_a_json_body_that_is_not_json_yet_is_filled_as_text() -> None:
+    request = work(
+        card(
+            "h",
+            "http",
+            method="POST",
+            url="https://api.test",
+            headers=[{"key": "content-type", "value": "application/json"}],
+            body='{"id": {{ input.id }}}',
+        ),
+        {"id": 7},
+    )
+
+    assert request.body == '{"id": 7}'
 
 
 def test_an_http_call_fails_on_an_error_status_or_a_wrong_url() -> None:
