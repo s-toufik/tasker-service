@@ -1,0 +1,13 @@
+from typing import Protocol
+
+from tasker_service.domain.model.favorite.favorite_card import FavoriteCard
+
+
+class FavoriteRepository(Protocol):
+    async def of_owner(self, owner: str) -> tuple[FavoriteCard, ...]: ...
+
+    async def find(self, favorite_id: str) -> FavoriteCard | None: ...
+
+    async def add(self, favorite: FavoriteCard) -> None: ...
+
+    async def delete(self, favorite_id: str) -> None: ...
