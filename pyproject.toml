@@ -46,6 +46,7 @@ dev = [
     "ruff",
     "ty",
     "pre-commit",
+    "import-linter>=2.17",
 ]
 
 [tool.setuptools.packages.find]
@@ -79,3 +80,94 @@ exclude = [".venv", "tests"]
 Homepage = "https://github.com/s-toufik/tasker-service"
 Repository = "https://github.com/s-toufik/tasker-service"
 Issues = "https://github.com/s-toufik/tasker-service/issues"
+
+[tool.importlinter]
+root_packages = ["tasker_service", "bootstrap", "pycraftcore"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "The hexagon's layers: adapter, then application, then domain"
+type = "layers"
+containers = ["tasker_service"]
+layers = ["adapter", "application", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "The hexagon never imports the composition root"
+type = "forbidden"
+source_modules = ["tasker_service"]
+forbidden_modules = ["bootstrap"]
+
+[[tool.importlinter.contracts]]
+name = "Outbound adapters never import inbound adapters"
+type = "forbidden"
+source_modules = ["tasker_service.adapter.outbound"]
+forbidden_modules = ["tasker_service.adapter.inbound"]
+
+[[tool.importlinter.contracts]]
+name = "Web frameworks live only in the composition root's application"
+type = "forbidden"
+source_modules = ["tasker_service", "bootstrap"]
+forbidden_modules = ["fastapi", "starlette"]
+ignore_imports = [
+    "bootstrap.application -> fastapi",
+    "bootstrap.application -> starlette",
+    "bootstrap.application.** -> fastapi",
+    "bootstrap.application.** -> starlette",
+]
+unmatched_ignore_imports_alerting = "none"
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Nothing imports the src folder as a package"
+type = "forbidden"
+source_modules = ["tasker_service", "bootstrap"]
+forbidden_modules = ["src"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The domain uses only pure libraries"
+type = "forbidden"
+source_modules = ["tasker_service.domain"]
+forbidden_modules = ["pycraftcore", "fastapi", "starlette", "pydantic", "aiokafka", "psycopg", "psycopg_pool", "httpx"]
+ignore_imports = [
+    "tasker_service.domain -> pycraftcore.dag",
+    "tasker_service.domain -> pycraftcore.dag.**",
+    "tasker_service.domain -> pycraftcore.templating",
+    "tasker_service.domain -> pycraftcore.templating.**",
+    "tasker_service.domain -> pycraftcore.scheduling",
+    "tasker_service.domain -> pycraftcore.scheduling.**",
+    "tasker_service.domain.** -> pycraftcore.dag",
+    "tasker_service.domain.** -> pycraftcore.dag.**",
+    "tasker_service.domain.** -> pycraftcore.templating",
+    "tasker_service.domain.** -> pycraftcore.templating.**",
+    "tasker_service.domain.** -> pycraftcore.scheduling",
+    "tasker_service.domain.** -> pycraftcore.scheduling.**",
+]
+unmatched_ignore_imports_alerting = "none"
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "The application uses only the domain, its ports and pure libraries"
+type = "forbidden"
+source_modules = ["tasker_service.application"]
+forbidden_modules = ["pycraftcore", "fastapi", "starlette", "pydantic", "aiokafka", "psycopg", "psycopg_pool", "httpx"]
+ignore_imports = [
+    "tasker_service.application -> pycraftcore.dag",
+    "tasker_service.application -> pycraftcore.dag.**",
+    "tasker_service.application -> pycraftcore.templating",
+    "tasker_service.application -> pycraftcore.templating.**",
+    "tasker_service.application -> pycraftcore.scheduling",
+    "tasker_service.application -> pycraftcore.scheduling.**",
+    "tasker_service.application -> pycraftcore.work_queue",
+    "tasker_service.application -> pycraftcore.work_queue.**",
+    "tasker_service.application.** -> pycraftcore.dag",
+    "tasker_service.application.** -> pycraftcore.dag.**",
+    "tasker_service.application.** -> pycraftcore.templating",
+    "tasker_service.application.** -> pycraftcore.templating.**",
+    "tasker_service.application.** -> pycraftcore.scheduling",
+    "tasker_service.application.** -> pycraftcore.scheduling.**",
+    "tasker_service.application.** -> pycraftcore.work_queue",
+    "tasker_service.application.** -> pycraftcore.work_queue.**",
+]
+unmatched_ignore_imports_alerting = "none"
+allow_indirect_imports = true

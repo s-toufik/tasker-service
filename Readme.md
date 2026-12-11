@@ -233,9 +233,9 @@ Background work started by `TaskerContainer.boot()`: the outbox relay, the sched
 make check
 ```
 
-`make check` runs `uv run ruff format --check .`, `uv run ruff check .`, `uv run ty check` and `uv run pytest --disable-warnings`.
+`make check` runs `uv run ruff format --check .`, `uv run ruff check .`, `uv run lint-imports`, `uv run ty check` and `uv run pytest --disable-warnings`.
 
-The tests need no PostgreSQL, Kafka or sandbox: the domain is tested directly, the use cases against in-memory ports (`tests/fakes.py`), the adapters against a recording repository and `httpx.MockTransport`, the routes through `httpx.ASGITransport`. `tests/architecture` checks the import rules between layers.
+The tests need no PostgreSQL, Kafka or sandbox: the domain is tested directly, the use cases against in-memory ports (`tests/fakes.py`), the adapters against a recording repository and `httpx.MockTransport`, the routes through `httpx.ASGITransport`. The import rules between layers are import-linter contracts in `pyproject.toml` (`[tool.importlinter]`), run by `make imports` (`uv run lint-imports`), pre-commit and CI: adapter, application and domain in that order; a domain and an application free of frameworks, using only pycraftcore's `dag`, `templating`, `scheduling` and, in the application, `work_queue`; web frameworks only in `bootstrap/application/`. A new rule is one more `[[tool.importlinter.contracts]]` entry.
 
 ### Release
 
