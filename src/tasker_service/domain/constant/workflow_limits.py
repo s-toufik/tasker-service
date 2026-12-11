@@ -1,0 +1,3 @@
+MAX_NAME_LENGTH: int = 200
+MAX_DESCRIPTION_LENGTH: int = 2000
+UNTITLED_WORKFLOW: str = "Untitled workflow"

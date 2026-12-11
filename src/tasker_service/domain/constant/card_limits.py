@@ -1,0 +1,29 @@
+import uuid
+
+MAX_LABEL_LENGTH: int = 80
+MAX_TEXT_LENGTH: int = 20_000
+MAX_SCRIPT_LENGTH: int = 100_000
+MAX_CARDS: int = 500
+MAX_DEPTH: int = 5
+MAX_PAIRS: int = 50
+MAX_FOR_EACH_ITEMS: int = 100
+HTTP_MIN_TIMEOUT: int = 1
+HTTP_MAX_TIMEOUT: int = 60
+HTTP_DEFAULT_TIMEOUT: int = 30
+CODE_MIN_TIMEOUT: int = 1
+CODE_MAX_TIMEOUT: int = 30
+CODE_DEFAULT_TIMEOUT: int = 10
+DELAY_MIN_SECONDS: int = 1
+DELAY_MAX_SECONDS: int = 3600
+DEFAULT_PORT: str = "out"
+INPUT_PORT: str = "in"
+TRUE_PORT: str = "true"
+FALSE_PORT: str = "false"
+DEFAULT_CHANNEL: str = "slack"
+DEFAULT_OUTPUT_NAME: str = "result"
+AGENTS: str = "agents"
+CHANNELS: str = "channels"
+HTTP_SCHEMES: tuple[str, ...] = ("http://", "https://")
+NOTIFICATION_NAMESPACE: uuid.UUID = uuid.UUID("5d3c7a6e-0b8f-4f37-9a52-7f1d2c4e8b90")
+AGENT_CONTEXT_NAMESPACE: uuid.UUID = uuid.uuid5(uuid.NAMESPACE_URL, "urn:tasker:agent-context")
+MAX_CARD_ID_LENGTH: int = 100
