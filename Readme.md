@@ -11,7 +11,7 @@ Stores Tasker's workflows and favorite cards with the user who owns them, starts
                      run workers ◄─────────┘   │   └──► outbox ──► relay ──► Kafka "notifications"
                           │                    │                                   │
                           ├──► HTTP calls      │                                   ▼
-                          ├──► agents (A2A)    │                         notification-service
+                          │    (APIs, agents)  │                         notification-service
                           └──► sandbox ◄───────┘
                                127.0.0.1:8090 (same pod)
 ```
@@ -78,10 +78,9 @@ Cards are examples of one model, `Card`; the catalog at `GET /v1/cards` is the f
 
 | Kind | What it does | Ports out |
 |---|---|---|
-| `http` | Calls a URL; passes on `{status, body}`. A status of 400 or more fails it | `out` |
+| `http` | Calls a URL, an agent included; passes on `{status, body}`. A status of 400 or more fails it | `out` |
 | `code` | Runs Python in the sandbox: reads `input`, sets `result` | `out` |
 | `condition` | Compares a path of its input to a value | `true`, `false` |
-| `agent` | Asks an agent over A2A; passes on its answer | `out` |
 | `notification` | Posts a message through notification-service: `channel`, `to`, `subject`, `body`, `format` | `out` |
 | `group` | Cards folded into one; its `inputIds` receive the input, its `outputIds` give the result | `out` |
 | `for_each` | Runs its cards once per item of a list, in order (at most 100) | `out` |
@@ -91,6 +90,29 @@ Cards are examples of one model, `Card`; the catalog at `GET /v1/cards` is the f
 - A card runs once every card before it has settled and at least one fed it through an active port. Several feeders arrive as `{card id: value}`.
 - A failed card stops only what comes after it; the run then ends `FAILED`.
 - Saving checks two things. A malformed card is refused (`422`). A card that is merely unfinished (an empty URL, a dangling port, no trigger) is saved, and listed in `problems` until it is fixed.
+
+### Call an agent
+
+An agent answers A2A's `SendMessage`, a JSON-RPC `POST`, so an HTTP card calls it:
+
+| Field | Value |
+|---|---|
+| Method | `POST` |
+| URL | `http://<host>:<port>/a2a` |
+| Headers | `Content-Type: application/json` and `A2A-Version: 1.0` |
+| Timeout | up to 600 seconds: an agent that plans and delegates takes minutes |
+| Body | the message below |
+
+```json
+{"jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {"message": {
+  "messageId": "tasker", "role": "ROLE_USER",
+  "parts": [{"text": "Summarise these logs: {{ input.body }}"}],
+  "metadata": {"<turn-options>/autoApprove": true, "<turn-options>/model": "<model>"}}}}
+```
+
+- With `Content-Type: application/json`, placeholders inside the body's strings are escaped, so a value with quotes or line breaks keeps the JSON valid. A body that is not JSON until it is filled in is filled in as text.
+- `<turn-options>` is the turn-options extension's URI, and `<model>` one of its `models`, both listed in the agent's card at `GET /.well-known/agent-card.json`. Without a model the agent uses its default; without `autoApprove` it stops to ask before running a plan, which a workflow cannot answer.
+- The answer is `{{ <card id>.body.result.task.artifacts.0.parts.0.text }}`. The task's state is `{{ <card id>.body.result.task.status.state }}`: a Condition card that checks it `equals` `TASK_STATE_COMPLETED` keeps a question or a failure (`{{ <card id>.body.result.task.status.message.parts.0.text }}`) from being sent on as the answer.
 
 ### Run statuses
 
@@ -142,7 +164,6 @@ Configuration is pycraftcore YAML in `config/` with values from the environment 
 | `RELAY_BATCH_SIZE`, `RELAY_INTERVAL`, `RELAY_MAX_ATTEMPTS`, `OUTBOX_RETENTION_DAYS` | The outbox relay's batch, idle wait and attempts per event, and how long published rows are kept |
 | `SANDBOX_URL` | Where the code sandbox listens (default `http://127.0.0.1:8090`) |
 | `SANDBOX_CODE_TIMEOUT`, `SANDBOX_MAX_MEMORY_MB`, `SANDBOX_MAX_CONCURRENCY` | The sandbox's own ceiling per run, memory per run and runs at a time |
-| `AGENTS`, `AGENT_<NAME>_URL`, `AGENT_TIMEOUT_SECONDS` | The agents Agent cards may ask, and where each one answers |
 | `NOTIFICATION_CHANNELS` | The channels Notification cards offer (default `slack,email`) |
 | `WEB_BASE_PATH`, `WEB_DOCS` | A path prefix for every route, and whether `/docs` serves the OpenAPI page |
 | `OTEL_HOST`, `OTEL_PORT` | The OpenTelemetry collector; empty sends nothing |
@@ -172,7 +193,7 @@ src/
       exception/         one module per exception
     application/
       port/inbound/      one Protocol per use case
-      port/outbound/     repositories, ScheduleBook, HttpCaller, CodeSandbox, AgentGateway,
+      port/outbound/     repositories, ScheduleBook, HttpCaller, CodeSandbox,
                          NotificationOutbox, Clock, Sleeper
       service/           CardGraphRunner, CardActionPerformer, WorkflowKeeper, RunCanceller,
                          WorkflowAccess, ExecutionSettings
@@ -180,7 +201,7 @@ src/
     adapter/
       inbound/worker/    RunWorker (drains the queue)
       outbound/          postgres (repositories, row mappers), http (httpx), code (remote
-                         sandbox), agent (A2A), notification (outbox), clock
+                         sandbox), notification (outbox), clock
   bootstrap/
     application/         tasker_application.py, sandbox_application.py, fastapi/ (routers, schemas)
     configuration/       ProcessSettings, ServerParameters, SandboxSettings

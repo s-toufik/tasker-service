@@ -68,9 +68,10 @@ def test_a_group_holds_its_cards() -> None:
 
 
 def test_the_catalog_offers_the_configured_choices() -> None:
-    agent = CATALOG.spec(CardKind.AGENT)
+    notification = CATALOG.spec(CardKind.NOTIFICATION)
 
-    assert next(field for field in agent.fields if field.name == "agent").choices == ("homelab",)
+    channel = next(field for field in notification.fields if field.name == "channel")
+    assert channel.choices == ("slack",)
     assert {spec.kind for spec in CATALOG.specs()} == set(CardKind)
 
 
@@ -80,7 +81,7 @@ def test_the_catalog_offers_the_configured_choices() -> None:
         card("x", "teleport"),
         card("x", "http", timeoutSeconds="soon"),
         card("x", "http", method="FETCH"),
-        card("x", "agent", autoApprove="yes"),
+        card("x", "http", headers="X-Run: manual"),
         {"id": "x"},
         card("", "code"),
         card("a/b", "code"),

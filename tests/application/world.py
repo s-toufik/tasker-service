@@ -33,7 +33,6 @@ from tasker_service.domain.service.run_planner import RunPlanner
 from tasker_service.domain.service.workflow_rules import WorkflowRules
 from tests.cards import CATALOG
 from tests.fakes import (
-    FakeAgents,
     FakeCode,
     FakeHttp,
     FixedClock,
@@ -71,7 +70,7 @@ class World:
         settings = ExecutionSettings("pod-a", run_timeout)
         runner = CardGraphRunner(
             RunPlanner(),
-            CardActionPerformer(self.http, FakeCode(), FakeAgents(), self.outbox, self.sleeper),
+            CardActionPerformer(self.http, FakeCode(), self.outbox, self.sleeper),
             self.runs,
             self.clock,
         )

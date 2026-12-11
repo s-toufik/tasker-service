@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tasker-service"
-version = "1.0.1"
+version = "2.0.0"
 authors = [
     { name = "Toufik Saouchi" },
 ]
@@ -28,7 +28,7 @@ dependencies = [
     "granian",
     "uvloop",
     "fastapi",
-    "pycraftcore[a2a,application_configuration,dag,logger,messaging,outbox,repository,runtime-remote,runtime-sandbox,scheduling,telemetry,templating,web_fastapi,work_queue]>=8.0.0",
+    "pycraftcore[application_configuration,dag,logger,messaging,outbox,repository,runtime-remote,runtime-sandbox,scheduling,telemetry,templating,web_fastapi,work_queue]>=8.0.0",
     "pydantic>=2",
     "python-dotenv",
     "httpx",

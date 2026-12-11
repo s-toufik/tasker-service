@@ -21,7 +21,6 @@ class ServerParameters:
     relay: RelaySettings
     outbox_retention: timedelta
     sandbox_url: str
-    agents: tuple[str, ...]
     channels: tuple[str, ...]
 
     def __post_init__(self) -> None:
@@ -53,7 +52,6 @@ class ServerParameters:
             ),
             outbox_retention=timedelta(days=int(parameters["outbox_retention_days"])),
             sandbox_url=str(parameters["sandbox_url"]).strip(),
-            agents=_names(parameters["agents"]),
             channels=_names(parameters["channels"]),
         )
 
