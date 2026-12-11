@@ -1,9 +1,0 @@
-connector:
-  agent_peer:
-    name: agent_peer
-    type: a2a
-    base_url: ""
-    timeout: ${oc.env:AGENT_TIMEOUT_SECONDS,600}
-    binding: JSONRPC
-    auth:
-      type: none

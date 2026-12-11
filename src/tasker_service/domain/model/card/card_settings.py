@@ -38,14 +38,6 @@ class CardSettings:
             raise InvalidCardException(f"{name} is a whole number")
         return int(value)
 
-    def flag(self, name: str, default: bool = False) -> bool:
-        value = self._values.get(name, default)
-        if value is None:
-            return default
-        if not isinstance(value, bool):
-            raise InvalidCardException(f"{name} is true or false")
-        return value
-
     def choice[E: StrEnum](self, name: str, kind: type[E], default: E) -> E:
         value = self._values.get(name) or default
         try:

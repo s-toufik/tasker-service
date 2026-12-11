@@ -14,8 +14,6 @@ application_configuration:
       kafka: ${connector.kafka}
     telemetry:
       open_telemetry: ${connector.telemetry}
-    a2a:
-      agent_peer: ${connector.agent_peer}
 
   operation:
     tasker_postgresql: ${operation.tasker_postgresql}

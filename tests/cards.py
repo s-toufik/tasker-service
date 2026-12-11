@@ -1,8 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from tasker_service.domain.constant.card_limits import AGENTS, CHANNELS
-from tasker_service.domain.model.card.agent_card import AgentCard
+from tasker_service.domain.constant.card_limits import CHANNELS
 from tasker_service.domain.model.card.card_graph import CardGraph
 from tasker_service.domain.model.card.card_path import CardPath
 from tasker_service.domain.model.card.card_scope import CardScope, RunContext
@@ -26,13 +25,12 @@ KINDS = (
     TransformationCard,
     ConditionCard,
     DelayCard,
-    AgentCard,
     NotificationCard,
     ForEachCard,
     GroupCard,
     OutputCard,
 )
-CATALOG = CardCatalog(KINDS, {AGENTS: ("homelab",), CHANNELS: ("slack",)})
+CATALOG = CardCatalog(KINDS, {CHANNELS: ("slack",)})
 RUN = RunContext("run-1", "wf-1", "you", "manual", AT)
 
 

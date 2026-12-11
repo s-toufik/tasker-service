@@ -1,16 +1,21 @@
+import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, ClassVar, Self
 
-from pycraftcore.templating import resolve
+from pycraftcore.templating import resolve, resolve_all
 
 from tasker_service.domain.constant.card_limits import (
+    CONTENT_TYPE_HEADER,
     DEFAULT_PORT,
     HTTP_DEFAULT_TIMEOUT,
     HTTP_MAX_TIMEOUT,
     HTTP_MIN_TIMEOUT,
     HTTP_SCHEMES,
     INPUT_PORT,
+    JSON_MEDIA_SUFFIX,
+    JSON_MEDIA_TYPE,
 )
 from tasker_service.domain.exception.card_failure_exception import CardFailureException
 from tasker_service.domain.model.card.card import Card
@@ -67,7 +72,14 @@ class HttpCallCard(Card):
                     help="http(s)://…, {{ card.path }} allowed",
                 ),
                 FieldSpec("headers", "Headers", FieldType.PAIRS, pair=("key", "value")),
-                FieldSpec("body", "Body", FieldType.LONG_TEMPLATE, default=""),
+                FieldSpec(
+                    "body",
+                    "Body",
+                    FieldType.LONG_TEMPLATE,
+                    default="",
+                    help="Sent as JSON with Content-Type application/json: placeholders in its "
+                    "strings are escaped",
+                ),
                 FieldSpec(
                     "timeoutSeconds",
                     "Timeout (s)",
@@ -111,10 +123,28 @@ class HttpCallCard(Card):
         if not url.startswith(HTTP_SCHEMES):
             raise CardFailureException(f"{url!r} is not an http(s) URL")
         sends_body = self.method not in (HttpMethod.GET, HttpMethod.DELETE)
+        headers = tuple((key, resolve(value, values)) for key, value in self.headers)
         return HttpRequest(
             self.method.value,
             url,
-            tuple((key, resolve(value, values)) for key, value in self.headers),
-            resolve(self.body, values) if sends_body else None,
+            headers,
+            self._body(headers, values) if sends_body else None,
             self.timeout_seconds,
         )
+
+    def _body(self, headers: tuple[tuple[str, str], ...], values: Mapping[str, Any]) -> str:
+        if not _sends_json(headers):
+            return resolve(self.body, values)
+        try:
+            document = json.loads(self.body)
+        except ValueError:
+            return resolve(self.body, values)
+        return json.dumps(resolve_all(document, values), ensure_ascii=False)
+
+
+def _sends_json(headers: tuple[tuple[str, str], ...]) -> bool:
+    for key, value in headers:
+        if key.strip().lower() == CONTENT_TYPE_HEADER:
+            media_type = value.partition(";")[0].strip().lower()
+            return media_type == JSON_MEDIA_TYPE or media_type.endswith(JSON_MEDIA_SUFFIX)
+    return False

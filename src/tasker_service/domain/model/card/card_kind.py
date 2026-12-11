@@ -8,7 +8,6 @@ class CardKind(StrEnum):
     TRANSFORM = "transform"
     CONDITION = "condition"
     DELAY = "delay"
-    AGENT = "agent"
     NOTIFICATION = "notification"
     FOR_EACH = "for_each"
     GROUP = "group"
