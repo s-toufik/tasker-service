@@ -15,9 +15,9 @@ from tasker_service.domain.model.card.trigger_card import TriggerCard
 
 
 class WorkflowState(StrEnum):
-    ACTIVE = "active"
-    PAUSED = "paused"
-    ARCHIVED = "archived"
+    ACTIVE = "ACTIVE"
+    PAUSED = "PAUSED"
+    ARCHIVED = "ARCHIVED"
 
 
 def checked_name(name: str) -> str:

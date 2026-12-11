@@ -110,6 +110,17 @@ async def test_a_saved_workflow_comes_back_armed(client: httpx.AsyncClient) -> N
     assert [w["id"] for w in listed] == [WORKFLOW_ID]
 
 
+async def test_workflow_states_are_upper_case_in_and_out(client: httpx.AsyncClient) -> None:
+    saved = (await client.put(f"/v1/workflows/{WORKFLOW_ID}", json=SCHEDULED)).json()
+    paused = (await client.post(f"/v1/workflows/{WORKFLOW_ID}/pause")).json()
+    listed = await client.get("/v1/workflows", params={"state": "PAUSED"})
+
+    assert saved["state"] == "ACTIVE"
+    assert paused["state"] == "PAUSED"
+    assert listed.status_code == 200
+    assert [w["state"] for w in listed.json()["workflows"]] == ["PAUSED"]
+
+
 async def test_an_unfinished_workflow_reports_its_problems(client: httpx.AsyncClient) -> None:
     unfinished = {**SCHEDULED, "connections": []}
 
