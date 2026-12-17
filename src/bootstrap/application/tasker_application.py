@@ -35,6 +35,7 @@ def create_tasker_application(settings: ProcessSettings | None = None) -> ASGIAp
         title=server.name,
         version=APPLICATION_VERSION,
         base_path=server.base_path,
+        root_path=server.root_path,
         docs=server.docs,
         cors_origins=server.cors_origins,
     )

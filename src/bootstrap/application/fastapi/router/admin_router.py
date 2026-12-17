@@ -3,8 +3,8 @@ from collections.abc import Callable
 
 from fastapi import APIRouter
 
-from bootstrap.application.fastapi.router.gateway_identity import CurrentRequester
 from bootstrap.application.fastapi.router.run_router import PageSize
+from bootstrap.application.fastapi.router.token_identity import CurrentRequester
 from bootstrap.application.fastapi.schema.owner_schema import OwnerListSchema
 from bootstrap.application.fastapi.schema.run_schema import RunListSchema
 from bootstrap.application.fastapi.schema.workflow_schema import WorkflowListSchema
