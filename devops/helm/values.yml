@@ -1,56 +1,32 @@
-replicas: 1
-
-ports:
-  - name: http
-    port: 8003
+port: 8003
 
 env:
   APP_ENV: deploy
   LOG_LEVEL: INFO
   DEPLOYMENT_ENVIRONMENT: homelab
-  OTEL_HOST: alloy
-  OTEL_PORT: "4317"
-  DB_POSTGRES_HOST: postgres-rw
-  DB_POSTGRES_PORT: "5432"
-  DB_POSTGRES_NAME: homelab
-  KAFKA_SERVERS: kafka:9092
+  KAFKA_AUTH: basic
   NOTIFICATIONS_TOPIC: notifications
   SANDBOX_URL: http://127.0.0.1:8090
   RUN_WORKERS: "4"
   RUN_TIMEOUT_SECONDS: "1800"
   NOTIFICATION_CHANNELS: slack,email
-secretEnv:
-  DB_POSTGRES_USERNAME: { secret: pg-role-tasker-service, key: username }
-  DB_POSTGRES_PASSWORD: { secret: pg-role-tasker-service, key: password }
-  GATEWAY_SECRET: { secret: tasker-gateway, key: secret }
 
-probes:
-  startup:
-    httpGet:
-      path: /actuator/health
-      port: http
-    periodSeconds: 5
-    failureThreshold: 36
-  readiness:
-    httpGet:
-      path: /actuator/health/readiness
-      port: http
-    periodSeconds: 10
-  liveness:
-    httpGet:
-      path: /actuator/health/liveness
-      port: http
-    periodSeconds: 20
-    failureThreshold: 6
+migrations:
+  command:
+    - pycraftcore-migrate
+    - /app/migrations
 
 resources:
-  requests: { cpu: 50m, memory: 192Mi }
-  limits: { cpu: "1", memory: 512Mi }
+  requests:
+    cpu: 50m
+    memory: 192Mi
+  limits:
+    memory: 512Mi
 
-extraContainers:
-  - name: sandbox
-    image: '{{ include "homelab.image" (dict "root" .) }}'
-    command: [granian]
+sidecars:
+  sandbox:
+    command:
+      - granian
     args:
       - --host
       - 127.0.0.1
@@ -58,11 +34,11 @@ extraContainers:
       - "8090"
       - bootstrap.application.sandbox_application:create_sandbox_application
     env:
-      - { name: APP_ENV, value: deploy }
-      - { name: SANDBOX_CODE_TIMEOUT, value: "30" }
-      - { name: SANDBOX_MAX_MEMORY_MB, value: "256" }
-      - { name: SANDBOX_MAX_CONCURRENCY, value: "4" }
-      - { name: MPLCONFIGDIR, value: /tmp }
+      APP_ENV: deploy
+      SANDBOX_CODE_TIMEOUT: "30"
+      SANDBOX_MAX_MEMORY_MB: "256"
+      SANDBOX_MAX_CONCURRENCY: "4"
+      MPLCONFIGDIR: /tmp
     readinessProbe:
       exec:
         command:
@@ -71,23 +47,10 @@ extraContainers:
           - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2)
       periodSeconds: 10
     resources:
-      requests: { cpu: 50m, memory: 192Mi }
-      limits: { cpu: "1", memory: 1Gi }
-    securityContext:
-      allowPrivilegeEscalation: false
-      readOnlyRootFilesystem: true
-      capabilities: { drop: [ALL] }
-    volumeMounts:
-      - { name: sandbox-tmp, mountPath: /tmp }
-
-extraVolumes:
-  - name: sandbox-tmp
-    emptyDir: { sizeLimit: 256Mi }
-
-podAnnotations:
-  homelab.io/logs: otlp
-
-podSecurityContext:
-  runAsNonRoot: true
-  runAsUser: 1000
-  runAsGroup: 1000
+      requests:
+        cpu: 50m
+        memory: 192Mi
+      limits:
+        memory: 1Gi
+    writablePaths:
+      - /tmp

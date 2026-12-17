@@ -4,3 +4,4 @@ PREVIEW_CHARACTERS: int = 4096
 TABLE_NAME_PATTERN: str = r"[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?"
 NOTIFICATION_EVENT_TYPE: str = "notification.requested"
 CODE_INPUT_NAME: str = "input"
+AUTHORIZATION_HEADER: str = "authorization"
