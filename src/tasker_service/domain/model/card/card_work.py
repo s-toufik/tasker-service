@@ -34,6 +34,7 @@ class HttpRequest(Work):
     headers: tuple[tuple[str, str], ...]
     body: str | None
     timeout: int
+    signed: bool = False
 
     def outcome(self, answer: HttpAnswer) -> Computed:
         if answer.status >= FAILURE_STATUS:

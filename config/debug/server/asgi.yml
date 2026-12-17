@@ -3,11 +3,21 @@ server:
     name: tasker-service
     type: asgi
     base_path: ${oc.env:WEB_BASE_PATH,""}
+    root_path: ${oc.env:APP_ROOT_PATH,""}
     docs: ${oc.env:WEB_DOCS,false}
     cors_origins: []
     parameters:
-      gateway_secret: ${oc.env:GATEWAY_SECRET,""}
-      admin_group: ${oc.env:ADMIN_GROUP,"role:admin"}
+      resource_server:
+        issuer: ${oc.env:OIDC_ISSUER}
+        jwks_url: ${oc.env:OIDC_JWKS_URL}
+        audience: ${oc.env:OIDC_AUDIENCE,homelab-api}
+        required_role: ${oc.env:APP_REQUIRED_ROLE,""}
+      client:
+        token_url: ${oc.env:OIDC_TOKEN_URL}
+        client_id: ${oc.env:OIDC_CLIENT_ID}
+        client_secret: ${oc.env:OIDC_CLIENT_SECRET}
+      signed_hosts: ${oc.env:SIGNED_CALL_HOSTS,".svc,.svc.cluster.local"}
+      admin_group: ${oc.env:ADMIN_GROUP,homelab-admins}
       worker: ${oc.env:HOSTNAME,tasker-service}
       workers: ${oc.env:RUN_WORKERS,4}
       run_timeout_seconds: ${oc.env:RUN_TIMEOUT_SECONDS,1800}

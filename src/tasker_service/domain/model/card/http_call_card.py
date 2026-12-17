@@ -27,6 +27,11 @@ from tasker_service.domain.model.card.card_spec import CardCategory, CardSpec, F
 from tasker_service.domain.model.card.card_work import HttpRequest
 
 
+class HttpSignIn(StrEnum):
+    NONE = "none"
+    SERVICE = "service"
+
+
 class HttpMethod(StrEnum):
     GET = "GET"
     POST = "POST"
@@ -43,6 +48,7 @@ class HttpCallCard(Card):
     headers: tuple[tuple[str, str], ...] = ()
     body: str = ""
     timeout_seconds: int = HTTP_DEFAULT_TIMEOUT
+    sign_in: HttpSignIn = HttpSignIn.NONE
 
     @classmethod
     def spec(cls) -> CardSpec:
@@ -89,6 +95,15 @@ class HttpCallCard(Card):
                     minimum=HTTP_MIN_TIMEOUT,
                     maximum=HTTP_MAX_TIMEOUT,
                 ),
+                FieldSpec(
+                    "signIn",
+                    "Sign in",
+                    FieldType.CHOICE,
+                    True,
+                    HttpSignIn.NONE.value,
+                    tuple(choice.value for choice in HttpSignIn),
+                    help="service sends this service's access token, only to a host in the cluster",
+                ),
             ),
         )
 
@@ -101,6 +116,7 @@ class HttpCallCard(Card):
             headers=settings.pairs("headers", "key", "value"),
             body=settings.text("body"),
             timeout_seconds=settings.number("timeoutSeconds", HTTP_DEFAULT_TIMEOUT),
+            sign_in=settings.choice("signIn", HttpSignIn, HttpSignIn.NONE),
         )
 
     def settings(self) -> dict[str, Any]:
@@ -110,6 +126,7 @@ class HttpCallCard(Card):
             "headers": [{"key": key, "value": value} for key, value in self.headers],
             "body": self.body,
             "timeoutSeconds": self.timeout_seconds,
+            "signIn": self.sign_in.value,
         }
 
     def problems(self) -> tuple[str, ...]:
@@ -130,6 +147,7 @@ class HttpCallCard(Card):
             headers,
             self._body(headers, values) if sends_body else None,
             self.timeout_seconds,
+            self.sign_in is HttpSignIn.SERVICE,
         )
 
     def _body(self, headers: tuple[tuple[str, str], ...], values: Mapping[str, Any]) -> str:

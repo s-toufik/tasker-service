@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, status
 
-from bootstrap.application.fastapi.router.gateway_identity import CurrentRequester
+from bootstrap.application.fastapi.router.token_identity import CurrentRequester
 from bootstrap.application.fastapi.schema.favorite_schema import (
     FavoriteDraftSchema,
     FavoriteListSchema,

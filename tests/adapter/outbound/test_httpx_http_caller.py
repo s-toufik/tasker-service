@@ -7,12 +7,22 @@ from tasker_service.domain.exception.card_failure_exception import CardFailureEx
 from tasker_service.domain.model.card.card_work import HttpRequest
 
 
+class StaticTokens:
+    async def access_token(self) -> str:
+        return "service-token"
+
+
 def caller(handler) -> HttpxHttpCaller:
-    return HttpxHttpCaller(httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    return HttpxHttpCaller(
+        httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+        StaticTokens(),
+        (".svc", ".svc.cluster.local"),
+    )
 
 
-def request(url: str = "https://example.com/items") -> HttpRequest:
-    return HttpRequest("POST", url, (("Accept", "application/json"),), '{"a": 1}', 5)
+def request(url: str = "https://example.com/items", signed: bool = False) -> HttpRequest:
+    headers = (("Accept", "application/json"), ("Authorization", "Bearer forged"))
+    return HttpRequest("POST", url, headers, '{"a": 1}', 5, signed)
 
 
 async def test_a_json_answer_is_decoded() -> None:
@@ -50,3 +60,32 @@ async def test_an_answer_too_large_fails_the_card() -> None:
 
     with pytest.raises(CardFailureException, match="larger than"):
         await caller(lambda _: httpx.Response(200, content=big)).call(request())
+
+
+async def test_a_signed_call_carries_the_service_token_into_the_cluster() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(sent: httpx.Request) -> httpx.Response:
+        seen.append(sent)
+        return httpx.Response(204)
+
+    await caller(handler).call(request("http://agent-coding.apps.svc/run", signed=True))
+
+    assert seen[0].headers.get_list("authorization") == ["Bearer service-token"]
+
+
+async def test_a_signed_call_never_leaves_the_cluster() -> None:
+    with pytest.raises(CardFailureException, match="only goes to a host in the cluster"):
+        await caller(lambda _: httpx.Response(204)).call(request(signed=True))
+
+
+async def test_an_unsigned_call_sends_the_headers_it_was_given() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(sent: httpx.Request) -> httpx.Response:
+        seen.append(sent)
+        return httpx.Response(204)
+
+    await caller(handler).call(request())
+
+    assert seen[0].headers["authorization"] == "Bearer forged"

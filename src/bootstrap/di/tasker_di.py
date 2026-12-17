@@ -1,6 +1,7 @@
 from functools import cached_property
 
 import httpx
+from pycraftcore.oidc import ClientCredentialsTokenProvider, JwksTokenVerifier
 from pycraftcore.repository.adapter import PostgresRepository
 from pycraftcore.runtime.adapter.remote import RemoteCodeFactory
 from pycraftcore.scheduling.adapter import CronsimCalendar
@@ -9,6 +10,7 @@ from pycraftcore.work_queue.adapter import PostgresWorkQueue
 
 from bootstrap.application.application_metadata import APPLICATION_NAME
 from bootstrap.configuration.server_parameters import ServerParameters
+from bootstrap.constant import IDENTITY_TIMEOUT
 from bootstrap.di.base_di import BaseDI
 from bootstrap.di.messaging_di import MessagingDI
 from bootstrap.di.storage_di import StorageDI
@@ -153,8 +155,26 @@ class TaskerDI(BaseDI):
         )
 
     @cached_property
+    def _identity_http(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(timeout=IDENTITY_TIMEOUT)
+
+    @cached_property
+    def _token_verifier(self) -> JwksTokenVerifier:
+        return JwksTokenVerifier.of(self._server_parameters.resource_server, self._identity_http)
+
+    @cached_property
+    def _access_tokens(self) -> ClientCredentialsTokenProvider:
+        return ClientCredentialsTokenProvider.of(
+            self._server_parameters.client, self._identity_http
+        )
+
+    @cached_property
     def _http(self) -> HttpxHttpCaller:
-        return HttpxHttpCaller(httpx.AsyncClient(follow_redirects=True))
+        return HttpxHttpCaller(
+            httpx.AsyncClient(follow_redirects=True),
+            self._access_tokens,
+            self._server_parameters.signed_hosts,
+        )
 
     @cached_property
     def _code(self) -> RemoteCodeSandbox:
@@ -192,6 +212,9 @@ class TaskerDI(BaseDI):
             client = self.__dict__.get(name)
             if client is not None:
                 await client.close()
+        identity = self.__dict__.get("_identity_http")
+        if identity is not None:
+            await identity.aclose()
         await self._messaging.close()
         await self._stop_factories()
         await self._shutdown_telemetry()

@@ -1,11 +1,13 @@
 import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 
 import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.middleware import Middleware
-from pycraftcore.web.middleware import GatewayIdentityMiddleware
+from pycraftcore.jwt import InvalidTokenException, TokenClaims
+from pycraftcore.web.middleware import BearerTokenMiddleware
 from pycraftcore.web.schema import ApiSettings
 from pycraftcore.web_fastapi import create_app
 
@@ -18,9 +20,22 @@ from bootstrap.application.fastapi.router.workflow_router import workflow_router
 from tests.application.world import World
 from tests.cards import card, link
 
-SECRET = "g" * 32
-YOU = {"X-Gateway-Secret": SECRET, "Remote-User": "you"}
-SOMEONE = {"X-Gateway-Secret": SECRET, "Remote-User": "someone"}
+YOU = {"Authorization": "Bearer you"}
+SOMEONE = {"Authorization": "Bearer someone"}
+
+
+class NamedTokens:
+    async def verify(self, token: str) -> TokenClaims:
+        if token not in ("you", "someone"):
+            raise InvalidTokenException("the token is not valid")
+        return TokenClaims(
+            subject=token,
+            issued_at=datetime.now(UTC),
+            username=token,
+            roles=frozenset({"app:tasker"}),
+        )
+
+
 WORKFLOW_ID = str(uuid.UUID(int=1))
 SCHEDULED = {
     "name": "Morning",
@@ -60,7 +75,12 @@ def application(world: World) -> FastAPI:
             ),
         ],
         middleware=[
-            Middleware(GatewayIdentityMiddleware, secret=SECRET, protected=list(PROTECTED_PATHS))
+            Middleware(
+                BearerTokenMiddleware,
+                verifier=NamedTokens(),
+                protected=list(PROTECTED_PATHS),
+                required_role="app:tasker",
+            )
         ],
         exception_handlers=EXCEPTION_HANDLERS,
     )
@@ -81,7 +101,7 @@ async def client(world: World) -> AsyncIterator[httpx.AsyncClient]:
         yield client
 
 
-async def test_the_api_needs_the_gateway(world: World) -> None:
+async def test_the_api_needs_a_bearer_token(world: World) -> None:
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=application(world)), base_url="http://tasker-service"
     ) as anonymous:

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from pycraftcore.application_configuration.model import AsgiServer
+from pycraftcore.oidc import ClientCredentialsSettings, ResourceServerSettings
 from pycraftcore.outbox import RelaySettings
 
 from tasker_service.application.service.execution_settings import ExecutionSettings
@@ -12,7 +13,9 @@ NAME_SEPARATOR: str = ","
 
 @dataclass(frozen=True, slots=True)
 class ServerParameters:
-    gateway_secret: str
+    resource_server: ResourceServerSettings
+    client: ClientCredentialsSettings
+    signed_hosts: tuple[str, ...]
     access: AccessPolicy
     execution: ExecutionSettings
     workers: int
@@ -35,7 +38,9 @@ class ServerParameters:
     def of(cls, server: AsgiServer) -> ServerParameters:
         parameters = server.parameters
         return cls(
-            gateway_secret=str(parameters["gateway_secret"]).strip(),
+            resource_server=ResourceServerSettings.of(parameters["resource_server"]),
+            client=ClientCredentialsSettings.of(parameters["client"]),
+            signed_hosts=_names(parameters["signed_hosts"]),
             access=AccessPolicy(str(parameters["admin_group"]).strip()),
             execution=ExecutionSettings(
                 worker=str(parameters["worker"]).strip(),
