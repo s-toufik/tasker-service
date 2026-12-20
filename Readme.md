@@ -6,7 +6,7 @@ Stores Tasker's workflows and favorite cards with the user who owns them, starts
 **[Working on tasker-service](#working-on-tasker-service)** — how it is built and how to extend it.
 
 ```text
-  browser ──► gateway ──► REST /v1/* ──► tasker-service ──► PostgreSQL tasker.*
+  homelab-ui ──► /api/tasker ──► REST /v1/* ──► tasker-service ──► PostgreSQL tasker.*
                                            │   │   │
                      run workers ◄─────────┘   │   └──► outbox ──► relay ──► Kafka "notifications"
                           │                    │                                   │
@@ -29,7 +29,7 @@ make sandbox            # uv run granian … on 127.0.0.1:8090, in its own termi
 make run                # uv run granian … on <host>:8003
 ```
 
-It needs PostgreSQL with the `tasker` schema (the homelab's `db-migrate` creates it) and a Kafka broker with the `notifications` topic.
+It needs PostgreSQL with the `tasker` schema (`DATABASE_URL=… uv run pycraftcore-migrate migrations` creates it; in the homelab the app chart runs it before each version) and a Kafka broker with the `notifications` topic.
 
 | Endpoint | What it does |
 |---|---|
@@ -50,7 +50,7 @@ It needs PostgreSQL with the `tasker` schema (the homelab's `db-migrate` creates
 | `GET /v1/admin/workflows?owner=&state=`, `GET /v1/admin/runs?owner=&workflow_id=&status=&limit=` | Admins: one owner's workflows or runs |
 | `/actuator/health`, `/actuator/health/readiness`, `/actuator/info` | Health and version |
 
-`/v1/*` trusts the gateway: a request needs `X-Gateway-Secret` and `Remote-User`, which the gateway sets after signing you in, with `Remote-Groups` (comma-separated roles).
+`/v1/*` needs a Keycloak access token for the audience `homelab-api`, with the realm role in `APP_REQUIRED_ROLE` (`app:tasker` in the homelab). The owner is the token's `preferred_username`, or its subject without one; an admin is a token whose `groups` holds `ADMIN_GROUP`. In the homelab the routes sit under `https://homelab.<tailnet>/api/tasker`.
 
 | Status | When |
 |---|---|
@@ -61,7 +61,7 @@ It needs PostgreSQL with the `tasker` schema (the homelab's `db-migrate` creates
 
 ### Who may do what
 
-| | The owner | An admin (`ADMIN_GROUP` in `Remote-Groups`) | Anyone else |
+| | The owner | An admin (`ADMIN_GROUP` in the token's `groups`) | Anyone else |
 |---|---|---|---|
 | See a workflow or a run | yes | yes | `404` |
 | Delete, pause, resume, archive, cancel | yes | yes | `404` |
@@ -98,8 +98,9 @@ An agent answers A2A's `SendMessage`, a JSON-RPC `POST`, so an HTTP card calls i
 | Field | Value |
 |---|---|
 | Method | `POST` |
-| URL | `http://<host>:<port>/a2a` |
+| URL | `http://agent-<name>.apps.svc/a2a` in the homelab |
 | Headers | `Content-Type: application/json` and `A2A-Version: 1.0` |
+| Sign in | `service`: the call carries tasker-service's own access token, whose service account holds every `agent:*` role in the homelab. Only a host ending in `SIGNED_CALL_HOSTS` receives it |
 | Timeout | up to 600 seconds: an agent that plans and delegates takes minutes |
 | Body | the message below |
 
@@ -152,10 +153,15 @@ Configuration is pycraftcore YAML in `config/` with values from the environment 
 
 | Variable | What it sets |
 |---|---|
-| `DB_POSTGRES_HOST`, `DB_POSTGRES_PORT`, `DB_POSTGRES_NAME`, `DB_POSTGRES_USERNAME`, `DB_POSTGRES_PASSWORD` | The database holding the `tasker` tables |
+| `APP_ENV` | The folder of `config/` to read: `debug` locally, `deploy` in the homelab, where the image copies `config/debug` to `config/deploy` |
+| `OIDC_ISSUER`, `OIDC_JWKS_URL`, `OIDC_AUDIENCE`, `APP_REQUIRED_ROLE` | Who signs the tokens, the audience they must carry (default `homelab-api`) and the realm role a caller needs (empty: none) |
+| `OIDC_TOKEN_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | The service account that signs HTTP cards with `Sign in: service`; the homelab gives it from the Secret `tasker-service-oidc` |
+| `SIGNED_CALL_HOSTS` | The host endings a signed call may go to (default `.svc,.svc.cluster.local`) |
+| `APP_ROOT_PATH` | The path prefix in front of the app, `/api/tasker` in the homelab |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_URL` | The database holding the `tasker` tables; the homelab gives them from the Secret `tasker-service-postgres` |
 | `KAFKA_SERVERS`, `NOTIFICATIONS_TOPIC` | The broker and the topic notification events go to |
-| `GATEWAY_SECRET` | The secret the gateway adds to `/v1` requests (16 characters or more) |
-| `ADMIN_GROUP` | The gateway group that makes a user an admin (default `role:admin`) |
+| `KAFKA_AUTH`, `KAFKA_MECHANISM`, `KAFKA_USERNAME`, `KAFKA_PASSWORD` | `none` or `basic`, and the SASL mechanism and account; the homelab uses `basic` with SCRAM-SHA-512 from the Secret `tasker-service-kafka` |
+| `ADMIN_GROUP` | The Keycloak group that makes a user an admin (default `homelab-admins`) |
 | `RUN_WORKERS` | How many runs one replica walks at a time (default 4) |
 | `RUN_TIMEOUT_SECONDS` | How long a run may take (default 1800) |
 | `RUN_LEASE_SECONDS` | How long a worker's claim on a run lasts without renewal (default 30) |
@@ -166,7 +172,7 @@ Configuration is pycraftcore YAML in `config/` with values from the environment 
 | `SANDBOX_CODE_TIMEOUT`, `SANDBOX_MAX_MEMORY_MB`, `SANDBOX_MAX_CONCURRENCY` | The sandbox's own ceiling per run, memory per run and runs at a time |
 | `NOTIFICATION_CHANNELS` | The channels Notification cards offer (default `slack,email`) |
 | `WEB_BASE_PATH`, `WEB_DOCS` | A path prefix for every route, and whether `/docs` serves the OpenAPI page |
-| `OTEL_HOST`, `OTEL_PORT` | The OpenTelemetry collector; empty sends nothing |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | The OpenTelemetry collector; empty sends nothing |
 
 In the cluster the pod has two containers from the same image: the service on `8003`, and the sandbox on `127.0.0.1:8090` with no secrets, a read-only root file system and its own memory limit.
 
@@ -207,6 +213,10 @@ src/
     configuration/       ProcessSettings, ServerParameters, SandboxSettings
     di/                  BaseDI, StorageDI, MessagingDI, TaskerDI
     container/           TaskerContainer: the use cases, boot() and stop()
+config/                  root.yml and debug/ (connector, operation, server)
+migrations/              SQL files, run in order by pycraftcore-migrate
+devops/docker/Dockerfile the image, for the service and the sandbox
+devops/helm/values.yml   the app's values for the app chart: port, env, migrations, the sandbox sidecar
 ```
 
 Generic pieces come from pycraftcore: `dag` (graph order), `templating` (placeholders), `scheduling` (cron, `PeriodicJob`), `work_queue` (`PostgresWorkQueue`), `outbox`, `runtime` (the sandbox server and its remote client).
@@ -260,6 +270,13 @@ The tests need no PostgreSQL, Kafka or sandbox: the domain is tested directly, t
 
 ### Release
 
-Bump `version` in `pyproject.toml`, then tag: `vX.Y.Z-rc.N` on `develop` publishes the image `:X.Y.Z-rc.N` and `:dev`; `vX.Y.Z` on `main` publishes `:X.Y.Z`, `:latest` and the Helm chart. Pin the version in homelab-infra's `environments/versions.yaml`.
+1. Bump `version` in `pyproject.toml`, then `uv lock`.
+2. Merge develop into main, then tag main:
 
-While the pycraftcore release it depends on is unpublished, `[tool.uv.sources]` points at a local `../pycraftcore` checkout; remove it and run `uv lock` once that version is on PyPI, or CI cannot install it.
+   ```bash
+   git fetch origin && git tag vX.Y.Z origin/main && git push origin vX.Y.Z
+   ```
+
+3. CI builds, scans and signs the image and the chart on GHCR, then starts homelab-infra's promote workflow, which deploys the version.
+
+A `vX.Y.Z-snapshot.N` tag on develop publishes a snapshot without deploying it. pycraftcore comes from PyPI: a change there is released first, then `uv lock --upgrade-package pycraftcore` here.
